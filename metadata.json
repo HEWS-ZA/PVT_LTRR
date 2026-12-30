@@ -1,0 +1,6 @@
+{
+  "name": "A Private Letter",
+  "description": "An intimate, candlelit interactive letter crafted for one person.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
