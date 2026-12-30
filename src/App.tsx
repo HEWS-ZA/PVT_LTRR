@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AtmosphereBackdrop } from './components/AtmosphereBackdrop';
+import { DriftingPetals } from './components/BotanicalIcons';
 import { BookRefs, CoverScreen } from './components/CoverScreen';
 import { GateScreen } from './components/GateScreen';
 import { ParchmentLetter } from './components/ParchmentLetter';
@@ -28,6 +29,8 @@ export default function App() {
   const [stage, setStage] = useState<Stage>(initial.stage);
   const [nickname, setNickname] = useState<string>(initial.nickname);
   const [isDimmed, setIsDimmed] = useState(false);
+  const [bloomReady, setBloomReady] = useState(initial.stage === 'letter');
+  const [petalsActive, setPetalsActive] = useState(false);
 
   const gateLayerRef = useRef<HTMLDivElement | null>(null);
   const bookStageRef = useRef<HTMLDivElement | null>(null);
@@ -37,6 +40,15 @@ export default function App() {
   const basePageRef = useRef<HTMLDivElement | null>(null);
   const letterLayerRef = useRef<HTMLDivElement | null>(null);
   const activeTimelineRef = useRef<{ cancel: () => void } | null>(null);
+  const bloomTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (bloomTimerRef.current !== null) {
+        window.clearTimeout(bloomTimerRef.current);
+      }
+    };
+  }, []);
 
   const bookRefs: BookRefs = {
     bookRef,
@@ -65,6 +77,7 @@ export default function App() {
           !coverRef.current ||
           !letterLayerRef.current
         ) {
+          setBloomReady(true);
           setStage('letter');
           return;
         }
@@ -91,11 +104,22 @@ export default function App() {
             activeTimelineRef.current = null;
             letterEl.style.opacity = '1';
             letterEl.style.transform = '';
+            setBloomReady(true);
             setStage('letter');
           },
         });
 
         activeTimelineRef.current = tl;
+
+        // Trigger stem drawing & loose petals drifting down once as the open book reveals the page
+        if (bloomTimerRef.current !== null) {
+          window.clearTimeout(bloomTimerRef.current);
+        }
+        bloomTimerRef.current = window.setTimeout(() => {
+          bloomTimerRef.current = null;
+          setBloomReady(true);
+          setPetalsActive(true);
+        }, 2880);
 
         // 1. Gate fades out softly (0ms -> 600ms)
         tl.add(
@@ -187,6 +211,10 @@ export default function App() {
   }, []);
 
   const handleFinishTransition = useCallback(() => {
+    if (bloomTimerRef.current !== null) {
+      window.clearTimeout(bloomTimerRef.current);
+      bloomTimerRef.current = null;
+    }
     if (stage === 'transition') {
       activeTimelineRef.current?.cancel();
       activeTimelineRef.current = null;
@@ -194,8 +222,12 @@ export default function App() {
         letterLayerRef.current.style.opacity = '1';
         letterLayerRef.current.style.transform = '';
       }
+      setBloomReady(true);
+      setPetalsActive(true);
       setStage('letter');
     } else if (stage === 'cover') {
+      setBloomReady(true);
+      setPetalsActive(true);
       setStage('letter');
     }
   }, [stage]);
@@ -249,6 +281,8 @@ export default function App() {
         <CoverScreen nickname={nickname} onOpened={handleFinishTransition} />
       )}
 
+      <DriftingPetals active={petalsActive} />
+
       {/* Keep ParchmentLetter stably mounted across transition -> letter to prevent double-reveal */}
       {showLetter && (
         <div
@@ -259,6 +293,7 @@ export default function App() {
             nickname={nickname}
             onTurnVisible={handleTurnVisible}
             readyToReveal={stage === 'letter'}
+            bloomReady={bloomReady}
           />
         </div>
       )}

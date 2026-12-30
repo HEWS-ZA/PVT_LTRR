@@ -5,12 +5,19 @@ import {
   parseParagraphLines,
 } from '../utils/letterParser';
 import { isTurnLine, loadAnime, splitSignatureLines } from '../utils/motion';
+import { getDividerAfterLine } from '../utils/botanicals';
+import {
+  CornerFloralAccent,
+  ParagraphFloralDivider,
+  SignOffBouquet,
+} from './BotanicalIcons';
 import { InkIcon } from './InkIcons';
 
 interface ParchmentLetterProps {
   nickname: string;
   onTurnVisible?: () => void;
   readyToReveal?: boolean;
+  bloomReady?: boolean;
 }
 
 const renderSegments = (segments: InlineSegment[], lineDelayMs = 0) =>
@@ -31,7 +38,9 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
   nickname,
   onTurnVisible,
   readyToReveal = true,
+  bloomReady,
 }) => {
+  const effectiveBloomReady = bloomReady ?? readyToReveal;
   const [visibleParagraphs, setVisibleParagraphs] = useState(1);
   const articleRef = useRef<HTMLElement | null>(null);
   const latestSectionRef = useRef<HTMLElement | null>(null);
@@ -242,9 +251,6 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
         ref={articleRef}
         aria-label="Private letter"
         className="relative w-full max-w-[600px] px-5 py-9 sm:px-10 sm:py-14"
-        style={{
-          filter: 'drop-shadow(0 12px 22px rgba(15, 5, 24, 0.35))',
-        }}
       >
         {/* Hidden SVG filter for uneven burnt / deckled paper perimeter */}
         <svg aria-hidden="true" className="absolute h-0 w-0">
@@ -268,10 +274,16 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
           </defs>
         </svg>
 
-        {/* Uneven aged, stained, and singed parchment sheet behind crisp text */}
+        {/* Uneven aged, stained, and singed parchment sheet behind crisp text (isolated filter layer) */}
         <div
           aria-hidden="true"
-          className="parchment-sheet pointer-events-none absolute inset-0 overflow-hidden rounded-[6px]"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            filter: 'drop-shadow(0 12px 22px rgba(15, 5, 24, 0.35))',
+          }}
+        >
+        <div
+          className="parchment-sheet absolute inset-0 overflow-hidden rounded-[6px]"
           style={{ filter: 'url(#parchment-deckle-edge)' }}
         >
           {/* Aged parchment fiber texture via SVG feTurbulence */}
@@ -356,9 +368,13 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
             }}
           />
         </div>
+        </div>
 
-        {/* Subtle top ink flourish */}
-        <div aria-hidden="true" className="relative z-10 mb-6 flex justify-center sm:mb-7">
+        {/* Subtle top ink flourish with delicate tulip & lily spray in top-right corner */}
+        <div
+          aria-hidden="true"
+          className="relative z-10 mb-5 flex min-h-[48px] items-end justify-center sm:mb-6 sm:min-h-[58px]"
+        >
           <svg viewBox="0 0 120 16" fill="none" className="h-4 w-28 opacity-65">
             <path
               d="M6 8H45M75 8H114"
@@ -372,6 +388,9 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
               strokeWidth="0.9"
             />
           </svg>
+          <div className="pointer-events-none absolute -top-2 -right-1 sm:-top-4 sm:-right-2">
+            <CornerFloralAccent readyToBloom={effectiveBloomReady} />
+          </div>
         </div>
 
         {/* Three-section dark purple ink letter */}
@@ -385,18 +404,30 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
                 aria-label={`Letter paragraph ${paragraphIndex + 1}`}
                 className="scroll-mt-6 space-y-4 sm:space-y-[1.15rem]"
               >
-                {lines.map((line) => {
+                {lines.map((line, lineIndex) => {
                   const plain = getPlainText(line.segments);
                   const turnLine = isTurnLine(plain);
+                  const divider = getDividerAfterLine(paragraphIndex, lineIndex);
+                  const isSectionBoundary = lineIndex === lines.length - 1;
+                  const showDivider =
+                    divider &&
+                    (!isSectionBoundary || visibleParagraphs > paragraphIndex + 1);
                   return (
-                    <p
-                      key={line.id}
-                      data-letter-para={line.id}
-                      data-is-turn={turnLine ? 'true' : undefined}
-                      className="will-change-transform"
-                    >
-                      {renderSegments(line.segments, 0)}
-                    </p>
+                    <React.Fragment key={line.id}>
+                      <p
+                        data-letter-para={line.id}
+                        data-is-turn={turnLine ? 'true' : undefined}
+                        className="will-change-transform"
+                      >
+                        {renderSegments(line.segments, 0)}
+                      </p>
+                      {showDivider && (
+                        <ParagraphFloralDivider
+                          spec={divider}
+                          readyToBloom={effectiveBloomReady}
+                        />
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </section>
@@ -419,27 +450,30 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
           ) : (
             <footer
               ref={signatureRef}
-              className="pt-5 text-right font-letter italic text-[1.15rem] sm:text-[1.28rem] leading-[1.5] text-[#2e1245]"
+              className="flex items-end justify-end gap-3.5 pt-5 text-right font-letter italic text-[1.15rem] sm:gap-5 sm:text-[1.28rem] leading-[1.5] text-[#2e1245]"
             >
-              {signatureParts.salutation && (
-                <div data-sig-salutation className="will-change-transform">
-                  {signatureParts.salutation}
+              <SignOffBouquet readyToBloom={effectiveBloomReady} />
+              <div>
+                {signatureParts.salutation && (
+                  <div data-sig-salutation className="will-change-transform">
+                    {signatureParts.salutation}
+                  </div>
+                )}
+                <div
+                  aria-label={signatureParts.name}
+                  className="mt-0.5 whitespace-nowrap"
+                >
+                  {Array.from(signatureParts.name).map((char, idx) => (
+                    <span
+                      key={`${char}-${idx}`}
+                      data-sig-char
+                      aria-hidden="true"
+                      className="inline-block will-change-transform"
+                    >
+                      {char === ' ' ? '\u00A0' : char}
+                    </span>
+                  ))}
                 </div>
-              )}
-              <div
-                aria-label={signatureParts.name}
-                className="mt-0.5 whitespace-nowrap"
-              >
-                {Array.from(signatureParts.name).map((char, idx) => (
-                  <span
-                    key={`${char}-${idx}`}
-                    data-sig-char
-                    aria-hidden="true"
-                    className="inline-block will-change-transform"
-                  >
-                    {char === ' ' ? '\u00A0' : char}
-                  </span>
-                ))}
               </div>
             </footer>
           )}
