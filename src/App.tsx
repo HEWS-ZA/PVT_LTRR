@@ -5,6 +5,7 @@ import { BookRefs, CoverScreen } from './components/CoverScreen';
 import { GateScreen } from './components/GateScreen';
 import { ParchmentLetter } from './components/ParchmentLetter';
 import { loadAnime } from './utils/motion';
+import { prewarmNoiseTextures } from './utils/noiseTextures';
 
 type Stage = 'gate' | 'transition' | 'cover' | 'letter';
 
@@ -40,13 +41,14 @@ export default function App() {
   const basePageRef = useRef<HTMLDivElement | null>(null);
   const letterLayerRef = useRef<HTMLDivElement | null>(null);
   const activeTimelineRef = useRef<{ cancel: () => void } | null>(null);
-  const bloomTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const warmId = window.setTimeout(() => {
+      prewarmNoiseTextures();
+    }, 180);
     return () => {
-      if (bloomTimerRef.current !== null) {
-        window.clearTimeout(bloomTimerRef.current);
-      }
+      window.clearTimeout(warmId);
+      activeTimelineRef.current?.cancel();
     };
   }, []);
 
@@ -104,22 +106,14 @@ export default function App() {
             activeTimelineRef.current = null;
             letterEl.style.opacity = '1';
             letterEl.style.transform = '';
+            // Trigger stem draw & loose petals cleanly once the dissolve finishes (zero mid-fade stutter)
             setBloomReady(true);
+            setPetalsActive(true);
             setStage('letter');
           },
         });
 
         activeTimelineRef.current = tl;
-
-        // Trigger stem drawing & loose petals drifting down once as the open book reveals the page
-        if (bloomTimerRef.current !== null) {
-          window.clearTimeout(bloomTimerRef.current);
-        }
-        bloomTimerRef.current = window.setTimeout(() => {
-          bloomTimerRef.current = null;
-          setBloomReady(true);
-          setPetalsActive(true);
-        }, 2880);
 
         // 1. Gate fades out softly (0ms -> 600ms)
         tl.add(
@@ -185,36 +179,31 @@ export default function App() {
           );
         });
 
-        // 5. Open page grows to fill the screen and becomes the letter (2900ms -> 3750ms)
+        // 5. Open book dissolves smoothly up while the letter fades gently into place (opacity + translateY only)
         tl.add(
           bookStageEl,
           {
             opacity: [1, 0],
-            scale: [1, 1.16],
-            duration: 750,
+            scale: [1, 1.14],
+            duration: 680,
             ease: 'inOutCubic',
           },
-          2920
+          2780
         ).add(
           letterEl,
           {
             opacity: [0, 1],
-            scale: [0.8, 1],
-            translateY: [10, 0],
-            duration: 850,
+            translateY: [16, 0],
+            duration: 720,
             ease: 'outCubic',
           },
-          2900
+          2780
         );
       });
     });
   }, []);
 
   const handleFinishTransition = useCallback(() => {
-    if (bloomTimerRef.current !== null) {
-      window.clearTimeout(bloomTimerRef.current);
-      bloomTimerRef.current = null;
-    }
     if (stage === 'transition') {
       activeTimelineRef.current?.cancel();
       activeTimelineRef.current = null;
@@ -283,11 +272,15 @@ export default function App() {
 
       <DriftingPetals active={petalsActive} />
 
-      {/* Keep ParchmentLetter stably mounted across transition -> letter to prevent double-reveal */}
+      {/* Keep ParchmentLetter stably mounted across transition -> letter without causing mid-flip scrollbars */}
       {showLetter && (
         <div
           ref={letterLayerRef}
-          className="relative z-10 w-full will-change-transform"
+          className={
+            stage === 'transition'
+              ? 'pointer-events-none fixed inset-0 z-10 overflow-hidden will-change-transform'
+              : 'relative z-10 w-full will-change-transform'
+          }
         >
           <ParchmentLetter
             nickname={nickname}

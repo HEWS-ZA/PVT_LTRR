@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { LETTER_CONTENT } from '../letter';
 import { loadAnime } from '../utils/motion';
+import { getNoiseBackgroundImage } from '../utils/noiseTextures';
 
 export interface BookRefs {
   bookRef: React.RefObject<HTMLDivElement | null>;
@@ -19,12 +20,13 @@ interface CoverScreenProps {
 const PARCHMENT_PAGE_SURFACE =
   'linear-gradient(100deg, #dcc39a 0%, #ead8b8 10%, #f3e8d2 56%, #e7d2ae 92%, #d0b282 100%)';
 
-export const CoverScreen: React.FC<CoverScreenProps> = ({
+export const CoverScreen: React.FC<CoverScreenProps> = React.memo(({
   nickname,
   onOpened,
   bookRefs,
   externalControl = false,
 }) => {
+  const leatherGrainBg = useMemo(() => getNoiseBackgroundImage('leather'), []);
   const internalBookRef = useRef<HTMLDivElement | null>(null);
   const internalCoverRef = useRef<HTMLDivElement | null>(null);
   const internalPagesRef = useRef<Array<HTMLDivElement | null>>([null, null, null]);
@@ -37,8 +39,9 @@ export const CoverScreen: React.FC<CoverScreenProps> = ({
   const pagesRef = bookRefs?.pagesRef ?? internalPagesRef;
   const basePageRef = bookRefs?.basePageRef ?? internalBasePageRef;
 
-  // Soft heartbeat pulse on the maroon book's wax-seal heart
+  // Soft heartbeat pulse on the standalone maroon book's wax-seal heart
   useEffect(() => {
+    if (externalControl) return;
     const heart = sealHeartRef.current;
     if (!heart) return;
 
@@ -60,7 +63,7 @@ export const CoverScreen: React.FC<CoverScreenProps> = ({
       active = false;
       pulseAnim?.cancel();
     };
-  }, []);
+  }, [externalControl]);
 
   // Standalone tap-to-open fallback (used only when visiting ?autostart=1&stage=cover directly)
   const handleBookTap = () => {
@@ -283,34 +286,16 @@ export const CoverScreen: React.FC<CoverScreenProps> = ({
                   'inset 0 1px 0 rgba(228, 191, 179, 0.22), inset 0 -8px 22px rgba(10, 1, 5, 0.6)',
               }}
             >
-              {/* Subtle leather grain texture */}
-              <svg
+              {/* Cached PNG leather grain tile (fast 3D rotateY compositing) */}
+              <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.22] mix-blend-overlay"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <defs>
-                  <filter id="maroon-leather-grain">
-                    <feTurbulence
-                      type="fractalNoise"
-                      baseFrequency="1.35"
-                      numOctaves="3"
-                      seed="7"
-                      stitchTiles="stitch"
-                    />
-                    <feColorMatrix type="saturate" values="0" />
-                  </filter>
-                  <pattern
-                    id="leather-tile"
-                    width="140"
-                    height="140"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect width="140" height="140" filter="url(#maroon-leather-grain)" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#leather-tile)" />
-              </svg>
+                className="pointer-events-none absolute inset-0 opacity-85"
+                style={{
+                  backgroundImage: leatherGrainBg || undefined,
+                  backgroundRepeat: 'repeat',
+                  backgroundSize: '128px 128px',
+                }}
+              />
 
               {/* Left spine crease highlight */}
               <div
@@ -416,4 +401,4 @@ export const CoverScreen: React.FC<CoverScreenProps> = ({
       </div>
     </main>
   );
-};
+});

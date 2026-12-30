@@ -38,6 +38,7 @@ const FlowerArtwork: React.FC<{
         {/* Stem draws upward from bottom (y=52) to calyx (y=24) */}
         <path
           data-stem-path
+          pathLength={100}
           d="M24 52C23.6 43 24.4 33 24 24"
           stroke={c.stem}
           strokeWidth="1.7"
@@ -46,6 +47,7 @@ const FlowerArtwork: React.FC<{
         {/* Left & right slender sage leaves */}
         <path
           data-leaf-path
+          pathLength={100}
           d="M23.8 48C17.2 44.8 13.6 38.6 12.6 31.8C17.8 33.4 21.8 38.2 23.8 45.2"
           fill={c.leafFill}
           stroke={c.stem}
@@ -55,6 +57,7 @@ const FlowerArtwork: React.FC<{
         />
         <path
           data-leaf-path
+          pathLength={100}
           d="M24.2 46C30.4 43.2 33.8 37.8 34.8 31.6C30 33.2 26.2 37.4 24.2 43.6"
           fill={c.leafFill}
           stroke={c.stem}
@@ -125,6 +128,7 @@ const FlowerArtwork: React.FC<{
       {/* Stem draws upward */}
       <path
         data-stem-path
+        pathLength={100}
         d="M24 52C23.5 43.2 24.6 33.4 24 24.2"
         stroke={c.stem}
         strokeWidth="1.6"
@@ -133,6 +137,7 @@ const FlowerArtwork: React.FC<{
       {/* Slender lily leaves */}
       <path
         data-leaf-path
+        pathLength={100}
         d="M23.8 46.8C17.8 43.6 14.4 38.8 13.6 33.4C18.2 34.8 21.8 38.8 23.8 44.2"
         fill={c.leafFill}
         stroke={c.stem}
@@ -142,6 +147,7 @@ const FlowerArtwork: React.FC<{
       />
       <path
         data-leaf-path
+        pathLength={100}
         d="M24.2 44.4C29.6 41.8 32.6 37.8 33.4 33.2C29.4 34.4 26.2 37.8 24.2 42.2"
         fill={c.leafFill}
         stroke={c.stem}
@@ -263,17 +269,15 @@ export const BotanicalBloom: React.FC<BotanicalBloomProps> = ({
         svg.querySelectorAll<SVGGElement>('[data-petal]')
       );
 
-      // Prepare hidden pre-bloom state only after anime.js is ready
+      // Prepare hidden pre-bloom state using fixed pathLength="100" (zero layout reads)
       const prepareInitial = () => {
         for (const stem of stemPaths) {
-          const len = stem.getTotalLength();
-          stem.style.strokeDasharray = `${len}`;
-          stem.style.strokeDashoffset = `${len}`;
+          stem.style.strokeDasharray = '100';
+          stem.style.strokeDashoffset = '100';
         }
         for (const leaf of leafPaths) {
-          const len = leaf.getTotalLength();
-          leaf.style.strokeDasharray = `${len}`;
-          leaf.style.strokeDashoffset = `${len}`;
+          leaf.style.strokeDasharray = '100';
+          leaf.style.strokeDashoffset = '100';
           leaf.style.opacity = '0';
         }
         for (const petal of petalGroups) {
@@ -314,11 +318,10 @@ export const BotanicalBloom: React.FC<BotanicalBloomProps> = ({
 
         // 1. Stem line draws upwards
         for (const stem of stemPaths) {
-          const len = stem.getTotalLength();
           tl.add(
             stem,
             {
-              strokeDashoffset: [len, 0],
+              strokeDashoffset: [100, 0],
               duration: 620,
               ease: 'inOutSine',
             },
@@ -328,11 +331,10 @@ export const BotanicalBloom: React.FC<BotanicalBloomProps> = ({
 
         // 2. Leaves unfurl softly
         leafPaths.forEach((leaf, idx) => {
-          const len = leaf.getTotalLength();
           tl.add(
             leaf,
             {
-              strokeDashoffset: [len, 0],
+              strokeDashoffset: [100, 0],
               opacity: [0, 1],
               duration: 460,
               ease: 'outCubic',

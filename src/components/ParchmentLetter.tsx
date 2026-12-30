@@ -7,6 +7,10 @@ import {
 import { isTurnLine, loadAnime, splitSignatureLines } from '../utils/motion';
 import { getDividerAfterLine } from '../utils/botanicals';
 import {
+  PARCHMENT_DECKLE_CLIP,
+  getNoiseBackgroundImage,
+} from '../utils/noiseTextures';
+import {
   CornerFloralAccent,
   ParagraphFloralDivider,
   SignOffBouquet,
@@ -34,13 +38,15 @@ const getPlainText = (segments: InlineSegment[]): string =>
     .map((segment) => segment.value)
     .join('');
 
-export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
+export const ParchmentLetter: React.FC<ParchmentLetterProps> = React.memo(({
   nickname,
   onTurnVisible,
   readyToReveal = true,
   bloomReady,
 }) => {
   const effectiveBloomReady = bloomReady ?? readyToReveal;
+  const fiberBg = useMemo(() => getNoiseBackgroundImage('parchmentFiber'), []);
+  const toothBg = useMemo(() => getNoiseBackgroundImage('parchmentTooth'), []);
   const [visibleParagraphs, setVisibleParagraphs] = useState(1);
   const articleRef = useRef<HTMLElement | null>(null);
   const latestSectionRef = useRef<HTMLElement | null>(null);
@@ -252,122 +258,60 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
         aria-label="Private letter"
         className="relative w-full max-w-[600px] px-5 py-9 sm:px-10 sm:py-14"
       >
-        {/* Hidden SVG filter for uneven burnt / deckled paper perimeter */}
-        <svg aria-hidden="true" className="absolute h-0 w-0">
-          <defs>
-            <filter id="parchment-deckle-edge" x="-4%" y="-4%" width="108%" height="108%">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.032"
-                numOctaves="3"
-                seed="9"
-                result="edgeNoise"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="edgeNoise"
-                scale="6"
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-          </defs>
-        </svg>
-
-        {/* Uneven aged, stained, and singed parchment sheet behind crisp text (isolated filter layer) */}
+        {/* Deckled, aged, stained, and singed parchment sheet using fast cached PNG grain tiles */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 rounded-[6px]"
           style={{
-            filter: 'drop-shadow(0 12px 22px rgba(15, 5, 24, 0.35))',
+            boxShadow: '0 14px 28px rgba(15, 5, 24, 0.36)',
           }}
         >
-        <div
-          className="parchment-sheet absolute inset-0 overflow-hidden rounded-[6px]"
-          style={{ filter: 'url(#parchment-deckle-edge)' }}
-        >
-          {/* Aged parchment fiber texture via SVG feTurbulence */}
-          <svg
-            className="absolute inset-0 h-full w-full opacity-[0.22] mix-blend-multiply"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <filter id="parchment-paper-grain">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.045"
-                  numOctaves="4"
-                  seed="14"
-                  stitchTiles="stitch"
-                  result="noise"
-                />
-                <feColorMatrix
-                  type="matrix"
-                  values="0.55 0 0 0 0.25  0.45 0 0 0 0.18  0.32 0 0 0 0.1  0 0 0 0.45 0"
-                />
-              </filter>
-              <pattern
-                id="parchment-fiber-tile"
-                width="240"
-                height="240"
-                patternUnits="userSpaceOnUse"
-              >
-                <rect width="240" height="240" filter="url(#parchment-paper-grain)" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#parchment-fiber-tile)" />
-          </svg>
-
-          {/* Fine-grain paper tooth */}
-          <svg
-            className="absolute inset-0 h-full w-full opacity-[0.14] mix-blend-multiply"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <filter id="parchment-fine-grain">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.75"
-                  numOctaves="2"
-                  seed="3"
-                  stitchTiles="stitch"
-                />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <pattern
-                id="parchment-tooth-tile"
-                width="160"
-                height="160"
-                patternUnits="userSpaceOnUse"
-              >
-                <rect width="160" height="160" filter="url(#parchment-fine-grain)" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#parchment-tooth-tile)" />
-          </svg>
-
-          {/* Irregular tea/smoke stains near edges */}
           <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse at 6% 14%, rgba(64, 28, 10, 0.28) 0%, transparent 24%), radial-gradient(ellipse at 95% 42%, rgba(72, 32, 12, 0.24) 0%, transparent 22%), radial-gradient(ellipse at 12% 92%, rgba(56, 22, 8, 0.3) 0%, transparent 26%), radial-gradient(ellipse at 91% 88%, rgba(66, 28, 10, 0.28) 0%, transparent 25%)',
-            }}
-          />
+            className="parchment-sheet absolute inset-0 overflow-hidden"
+            style={{ clipPath: PARCHMENT_DECKLE_CLIP }}
+          >
+            {/* Cached warm fiber mottling tile */}
+            <div
+              className="absolute inset-0 opacity-90"
+              style={{
+                backgroundImage: fiberBg || undefined,
+                backgroundRepeat: 'repeat',
+                backgroundSize: '160px 160px',
+              }}
+            />
 
-          {/* Faint horizontal fold lines (folded into thirds) */}
-          <div className="absolute inset-x-0 top-1/3 h-px bg-[#7a4b26]/18 shadow-[0_1px_0_rgba(255,248,232,0.38)]" />
-          <div className="absolute inset-x-0 top-2/3 h-px bg-[#7a4b26]/18 shadow-[0_1px_0_rgba(255,248,232,0.38)]" />
+            {/* Cached fine paper tooth tile */}
+            <div
+              className="absolute inset-0 opacity-85"
+              style={{
+                backgroundImage: toothBg || undefined,
+                backgroundRepeat: 'repeat',
+                backgroundSize: '128px 128px',
+              }}
+            />
 
-          {/* Charred / burnt edge darkening */}
-          <div
-            className="absolute inset-0"
-            style={{
-              boxShadow:
-                'inset 0 0 44px 7px rgba(62, 28, 10, 0.38), inset 0 0 11px 2px rgba(28, 10, 4, 0.56)',
-            }}
-          />
-        </div>
+            {/* Irregular tea/smoke stains near edges */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse at 6% 14%, rgba(64, 28, 10, 0.28) 0%, transparent 24%), radial-gradient(ellipse at 95% 42%, rgba(72, 32, 12, 0.24) 0%, transparent 22%), radial-gradient(ellipse at 12% 92%, rgba(56, 22, 8, 0.3) 0%, transparent 26%), radial-gradient(ellipse at 91% 88%, rgba(66, 28, 10, 0.28) 0%, transparent 25%)',
+              }}
+            />
+
+            {/* Faint horizontal fold lines (folded into thirds) */}
+            <div className="absolute inset-x-0 top-1/3 h-px bg-[#7a4b26]/18 shadow-[0_1px_0_rgba(255,248,232,0.38)]" />
+            <div className="absolute inset-x-0 top-2/3 h-px bg-[#7a4b26]/18 shadow-[0_1px_0_rgba(255,248,232,0.38)]" />
+
+            {/* Charred / burnt edge darkening */}
+            <div
+              className="absolute inset-0"
+              style={{
+                boxShadow:
+                  'inset 0 0 44px 7px rgba(62, 28, 10, 0.38), inset 0 0 11px 2px rgba(28, 10, 4, 0.56)',
+              }}
+            />
+          </div>
         </div>
 
         {/* Subtle top ink flourish with delicate tulip & lily spray in top-right corner */}
@@ -481,4 +425,4 @@ export const ParchmentLetter: React.FC<ParchmentLetterProps> = ({
       </article>
     </main>
   );
-};
+});

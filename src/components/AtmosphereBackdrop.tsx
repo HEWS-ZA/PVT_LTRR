@@ -1,13 +1,15 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { loadAnime } from '../utils/motion';
+import { getNoiseBackgroundImage } from '../utils/noiseTextures';
 
 interface AtmosphereBackdropProps {
   dimmed?: boolean;
 }
 
-export const AtmosphereBackdrop: React.FC<AtmosphereBackdropProps> = ({
+export const AtmosphereBackdrop: React.FC<AtmosphereBackdropProps> = React.memo(({
   dimmed = false,
 }) => {
+  const filmGrainBg = useMemo(() => getNoiseBackgroundImage('film'), []);
   const blobARef = useRef<HTMLDivElement | null>(null);
   const blobBRef = useRef<HTMLDivElement | null>(null);
   const blobCRef = useRef<HTMLDivElement | null>(null);
@@ -165,32 +167,15 @@ export const AtmosphereBackdrop: React.FC<AtmosphereBackdropProps> = ({
         }}
       />
 
-      {/* Lightweight tiled film grain via SVG feTurbulence pattern */}
-      <svg
-        className="absolute inset-0 h-full w-full opacity-[0.045]"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <filter id="candlelit-film-grain">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.8"
-              numOctaves="2"
-              stitchTiles="stitch"
-            />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-          <pattern
-            id="film-grain-tile"
-            width="180"
-            height="180"
-            patternUnits="userSpaceOnUse"
-          >
-            <rect width="180" height="180" filter="url(#candlelit-film-grain)" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#film-grain-tile)" />
-      </svg>
+      {/* Cached PNG film grain tile (zero live SVG feTurbulence cost) */}
+      <div
+        className="absolute inset-0 opacity-75"
+        style={{
+          backgroundImage: filmGrainBg || undefined,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '128px 128px',
+        }}
+      />
 
       {/* Deep peripheral dark vignette (keeps plum/wine warmth along narrow mobile edges) */}
       <div
@@ -208,4 +193,4 @@ export const AtmosphereBackdrop: React.FC<AtmosphereBackdropProps> = ({
       />
     </div>
   );
-};
+});
