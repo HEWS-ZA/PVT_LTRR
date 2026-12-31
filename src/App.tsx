@@ -15,7 +15,7 @@ function getInitialState(): { stage: Stage; nickname: string } {
   }
   const params = new URLSearchParams(window.location.search);
   if (params.get('autostart') === '1') {
-    const presetName = params.get('name')?.trim() || 'Elena';
+    const presetName = params.get('name')?.trim() || 'Princess';
     const requestedStage = params.get('stage');
     if (requestedStage === 'cover') {
       return { stage: 'cover', nickname: presetName };

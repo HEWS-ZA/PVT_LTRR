@@ -24,12 +24,22 @@ const TOKEN_TO_ICON: Record<string, InkIconKind> = {
 
 const ICON_TOKEN_REGEX = /\[(heart|tulip|lily|raindrop|drop|sweat)\]/gi;
 
-export function validateNickname(rawInput: string, emptyErrorMessage = 'it slipped out, put it back in'): NicknameValidation {
+export const ALLOWED_NICKNAME = 'Princess';
+
+export function validateNickname(
+  rawInput: string,
+  emptyErrorMessage = 'it slipped out, put it back in',
+  wrongErrorMessage = "That's not what I call you.",
+  allowedNickname = ALLOWED_NICKNAME
+): NicknameValidation {
   const trimmed = rawInput.trim();
   if (trimmed.length === 0) {
     return { valid: false, error: emptyErrorMessage };
   }
-  return { valid: true, nickname: trimmed };
+  if (trimmed.toLowerCase() !== allowedNickname.trim().toLowerCase()) {
+    return { valid: false, error: wrongErrorMessage };
+  }
+  return { valid: true, nickname: allowedNickname.trim() };
 }
 
 export function interpolateNickname(template: string, nickname: string): string {

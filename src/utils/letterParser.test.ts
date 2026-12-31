@@ -14,9 +14,17 @@ test('validateNickname rejects empty or whitespace-only input', () => {
   assert.deepEqual(validateNickname('   \t\n '), { valid: false, error: 'it slipped out, put it back in' });
 });
 
-test('validateNickname trims and accepts any non-empty value', () => {
-  assert.deepEqual(validateNickname('  Elena  '), { valid: true, nickname: 'Elena' });
-  assert.deepEqual(validateNickname('M'), { valid: true, nickname: 'M' });
+test('validateNickname rejects any name other than Princess', () => {
+  assert.deepEqual(validateNickname('Elena'), { valid: false, error: "That's not what I call you." });
+  assert.deepEqual(validateNickname('Prince'), { valid: false, error: "That's not what I call you." });
+  assert.deepEqual(validateNickname('Princessa'), { valid: false, error: "That's not what I call you." });
+  assert.deepEqual(validateNickname('my princess'), { valid: false, error: "That's not what I call you." });
+});
+
+test('validateNickname accepts only Princess (trimmed and case-insensitive)', () => {
+  assert.deepEqual(validateNickname('Princess'), { valid: true, nickname: 'Princess' });
+  assert.deepEqual(validateNickname('  princess  '), { valid: true, nickname: 'Princess' });
+  assert.deepEqual(validateNickname('PRINCESS'), { valid: true, nickname: 'Princess' });
 });
 
 test('interpolateNickname replaces all {nickname} tokens case-insensitively', () => {

@@ -14,10 +14,12 @@
  */
 
 export interface LetterContent {
+  allowedNickname: string;
   gatePrompt: string;
   gatePlaceholder: string;
   gateSubmitLabel: string;
   gateEmptyError: string;
+  gateWrongError: string;
   coverKicker: string;
   coverHint: string;
   continueLabel: string;
@@ -26,10 +28,12 @@ export interface LetterContent {
 }
 
 export const LETTER_CONTENT: LetterContent = {
+  allowedNickname: 'Princess',
   gatePrompt: 'Before I let you in... what do I call you?',
   gatePlaceholder: 'Your name',
   gateSubmitLabel: 'Step inside',
   gateEmptyError: 'it slipped out, put it back in',
+  gateWrongError: "That's not what I call you.",
   coverKicker: 'For the quiet hours',
   coverHint: 'Tap to open',
   continueLabel: 'continue',

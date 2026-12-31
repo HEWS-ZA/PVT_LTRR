@@ -71,7 +71,12 @@ export const GateScreen: React.FC<GateScreenProps> = ({ onUnlock, disabled = fal
     event.preventDefault();
     if (disabled) return;
 
-    const result = validateNickname(value, LETTER_CONTENT.gateEmptyError);
+    const result = validateNickname(
+      value,
+      LETTER_CONTENT.gateEmptyError,
+      LETTER_CONTENT.gateWrongError,
+      LETTER_CONTENT.allowedNickname
+    );
     if (!result.valid) {
       setErrorMessage(result.error);
       window.requestAnimationFrame(() => triggerSoftShake());
